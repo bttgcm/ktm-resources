@@ -48,3 +48,17 @@ create policy "authenticated users manage comments"
   to authenticated
   using (true)
   with check (true);
+
+-- ---------- Privileges (GRANTs) ----------
+-- RLS policies alone are not enough: the API's roles also need table-level
+-- privileges. Grant to authenticated only, keep anonymous locked out.
+
+grant usage on schema public to authenticated, anon;
+grant all on public.venues to authenticated;
+grant all on public.comments to authenticated;
+grant all on all sequences in schema public to authenticated;
+alter default privileges in schema public
+  grant all on tables to authenticated;
+
+revoke all on public.venues from anon;
+revoke all on public.comments from anon;
