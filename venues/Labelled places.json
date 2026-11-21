@@ -1,0 +1,163 @@
+{
+  "features": [
+    {
+      "geometry": {
+        "coordinates": [
+          85.30985749999999,
+          27.6941639
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "alliance francais"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.31413859999999,
+          27.6732782
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Main Tandoori"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.3232853,
+          27.6787681
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Metal Jewerly Workshop"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.3061486,
+          27.6840191
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "House"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          83.7306673,
+          28.7848944
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "jomsom bakery"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.31532899999999,
+          27.683584
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "address": "Nepdat Pvt. Ltd., 162 Kupondole Rd, Patan 44700, Nepal",
+        "name": "House"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          78.3971756,
+          42.4861054
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "address": "Lenin St, Przhevalsk, Kyrgyzstan",
+        "name": "Guest house"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.3095105,
+          27.6781716
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Real Newari Khaja Ghar"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.328231,
+          27.668001
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "khaja ghar"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          85.316389,
+          27.667111
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Royal Golme"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          36.4022404,
+          15.475946299999999
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Office"
+      },
+      "type": "Feature"
+    },
+    {
+      "geometry": {
+        "coordinates": [
+          78.40514809999999,
+          42.4936866
+        ],
+        "type": "Point"
+      },
+      "properties": {
+        "name": "Tulpar Guest house"
+      },
+      "type": "Feature"
+    }
+  ],
+  "type": "FeatureCollection"
+}
