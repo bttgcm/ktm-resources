@@ -10,6 +10,7 @@ interface Props {
   onSearch: (s: string) => void
   onSelect: (id: string | null) => void
   onComment: (venueId: string, body: string) => void
+  onClose: () => void
 }
 
 function commentsFor(comments: VenueComment[], venueId: string) {
@@ -24,6 +25,7 @@ export default function VenueSheet({
   onSearch,
   onSelect,
   onComment,
+  onClose,
 }: Props) {
   const [draft, setDraft] = useState('')
 
@@ -36,6 +38,12 @@ export default function VenueSheet({
 
   return (
     <section className="sheet">
+      <div className="sheet-head">
+        <span className="grab" />
+        <button className="btn ghost close" onClick={onClose} aria-label="Hide venues">
+          ✕
+        </button>
+      </div>
       {selected ? (
         <div className="detail">
           <button className="btn ghost back" onClick={() => onSelect(null)}>

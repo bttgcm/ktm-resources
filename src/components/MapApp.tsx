@@ -12,6 +12,7 @@ export default function MapApp() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const [pending, setPending] = useState<{ lng: number; lat: number } | null>(null)
   const [form, setForm] = useState({ name: '', category: '', description: '' })
   const [saving, setSaving] = useState(false)
@@ -133,8 +134,12 @@ export default function MapApp() {
           onPickLocation={(ll) => {
             setPending(ll)
             setAdding(false)
+            setSheetOpen(false)
           }}
-          onSelect={setSelectedId}
+          onSelect={(id) => {
+            setSelectedId(id)
+            if (id) setSheetOpen(true)
+          }}
         />
 
         <div className="controls">
@@ -152,6 +157,7 @@ export default function MapApp() {
             onClick={() => {
               setAdding(true)
               setSelectedId(null)
+              setSheetOpen(false)
             }}
           >
             ＋ Add venue
@@ -212,15 +218,22 @@ export default function MapApp() {
         )}
       </div>
 
-      <VenueSheet
-        venues={filtered}
-        comments={comments}
-        selected={selected}
-        search={search}
-        onSearch={setSearch}
-        onSelect={setSelectedId}
-        onComment={addComment}
-      />
+      {sheetOpen ? (
+        <VenueSheet
+          venues={filtered}
+          comments={comments}
+          selected={selected}
+          search={search}
+          onSearch={setSearch}
+          onSelect={setSelectedId}
+          onComment={addComment}
+          onClose={() => setSheetOpen(false)}
+        />
+      ) : (
+        <button className="sheet-toggle" onClick={() => setSheetOpen(true)}>
+          ☰ Venues ({filtered.length})
+        </button>
+      )}
 
       {error && (
         <div className="toast" onClick={() => setError('')}>
