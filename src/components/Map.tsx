@@ -55,7 +55,11 @@ export default function Map({
     const map = mapRef.current
     if (!map) return
     markersRef.current.forEach((m) => m.remove())
-    markersRef.current = venues.map((v) => {
+    markersRef.current = venues
+      // Skip rows with missing/bad coordinates so one bad record
+      // (e.g. from a CSV import) can never break the whole map.
+      .filter((v) => Number.isFinite(v.lng) && Number.isFinite(v.lat))
+      .map((v) => {
       const marker = new Marker({
         color: v.id === selectedId ? '#e11d48' : '#2563eb',
       })
@@ -75,9 +79,14 @@ export default function Map({
     if (!map) return
     if (pendingLocation) {
       if (!pendingMarkerRef.current) {
-        pendingMarkerRef.current = new Marker({ color: '#f59e0b' }).addTo(map)
+        // Position must be set BEFORE addTo(): MapLibre reads the marker
+        // coordinates when adding it to the map.
+        pendingMarkerRef.current = new Marker({ color: '#f59e0b' })
+          .setLngLat([pendingLocation.lng, pendingLocation.lat])
+          .addTo(map)
+      } else {
+        pendingMarkerRef.current.setLngLat([pendingLocation.lng, pendingLocation.lat])
       }
-      pendingMarkerRef.current.setLngLat([pendingLocation.lng, pendingLocation.lat])
     } else if (pendingMarkerRef.current) {
       pendingMarkerRef.current.remove()
       pendingMarkerRef.current = null
