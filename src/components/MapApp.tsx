@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import Map from './Map'
+import VenueSheet from './VenueSheet'
+import { supabase } from '../lib/supabase'
+import type { Venue, VenueComment } from '../lib/types'
+
+export default function MapApp() {
+  const [venues, setVenues] = useState<Venue[]>([])
+  const [comments, setComments] = useState<VenueComment[]>([])
+  const [category, setCategory] = useState('all')
+  const [search, setSearch] = useState('')
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [pending, setPending] = useState<{ lng: number; lat: number } | null>(null)
+  const [form, setForm] = useState({ name: '', category: '', description: '' })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    const [{ data: vData, error: vErr }, { data: cData, error: cErr }] = await Promise.all([
+      supabase.from('venues').select('*').order('name'),
+      supabase.from('comments').select('*').order('created_at'),
+    ])
+    if (vErr || cErr) {
+      setError((vErr ?? cErr)?.message ?? 'Failed to load data')
+      return
+    }
+    setVenues(vData ?? [])
+    setComments(cData ?? [])
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const categories = useMemo(
+    () => Array.from(new Set(venues.map((v) => v.category))).sort(),
+    [venues],
+  )
+
+  const filtered = useMemo(() => {
+    let list = category === 'all' ? venues : venues.filter((v) => v.category === category)
+    const q = search.trim().toLowerCase()
+    if (q) {
+      list = list.filter((v) => {
+        const hay = [
+          v.name,
+          v.description ?? '',
+          ...comments.filter((c) => c.venue_id === v.id).map((c) => c.body),
+        ]
+          .join(' ')
+          .toLowerCase()
+        return hay.includes(q)
+      })
+    }
+    return list
+  }, [venues, comments, category, search])
+
+  const selected = selectedId ? (venues.find((v) => v.id === selectedId) ?? null) : null
+
+  async function addVenue(e: FormEvent) {
+    e.preventDefault()
+    if (!pending || !form.name.trim() || !form.category.trim()) return
+    setSaving(true)
+    setError('')
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      setSaving(false)
+      setError('Not signed in')
+      return
+    }
+    const { error } = await supabase.from('venues').insert({
+      name: form.name.trim(),
+      category: form.category.trim().toLowerCase(),
+      description: form.description.trim() || null,
+      lat: pending.lat,
+      lng: pending.lng,
+      created_by: user.id,
+    })
+    setSaving(false)
+    if (error) {
+      setError(error.message)
+      return
+    }
+    setPending(null)
+    setAdding(false)
+    setForm({ name: '', category: '', description: '' })
+    await load()
+  }
+
+  async function addComment(venueId: string, body: string) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      setError('Not signed in')
+      return
+    }
+    const { error } = await supabase
+      .from('comments')
+      .insert({ venue_id: venueId, user_id: user.id, body })
+    if (error) {
+      setError(error.message)
+      return
+    }
+    await load()
+  }
+
+  async function signOut() {
+    setError('')
+    const { error } = await supabase.auth.signOut()
+    if (error) setError(error.message)
+  }
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <h1>Kathmandu Resources</h1>
+        <button className="btn ghost" onClick={signOut}>
+          Sign out
+        </button>
+      </header>
+
+      <div className="map-wrap">
+        <Map
+          venues={filtered}
+          selectedId={selectedId}
+          adding={adding}
+          pendingLocation={pending}
+          onPickLocation={(ll) => {
+            setPending(ll)
+            setAdding(false)
+          }}
+          onSelect={setSelectedId}
+        />
+
+        <div className="controls">
+          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="all">All categories</option>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn primary"
+            disabled={adding}
+            onClick={() => {
+              setAdding(true)
+              setSelectedId(null)
+            }}
+          >
+            ＋ Add venue
+          </button>
+        </div>
+
+        {adding && !pending && <div className="hint">Tap the map to place the new venue</div>}
+
+        {pending && (
+          <form className="card add-form" onSubmit={addVenue}>
+            <h2>New venue</h2>
+            <label>
+              Name
+              <input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Category
+              <input
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                list="category-options"
+                required
+              />
+              <datalist id="category-options">
+                {categories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </label>
+            <label>
+              Description
+              <textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                rows={3}
+              />
+            </label>
+            <div className="row">
+              <button className="btn primary" type="submit" disabled={saving}>
+                {saving ? 'Saving…' : 'Save venue'}
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setPending(null)
+                  setAdding(false)
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+
+      <VenueSheet
+        venues={filtered}
+        comments={comments}
+        selected={selected}
+        search={search}
+        onSearch={setSearch}
+        onSelect={setSelectedId}
+        onComment={addComment}
+      />
+
+      {error && (
+        <div className="toast" onClick={() => setError('')}>
+          {error}
+        </div>
+      )}
+    </div>
+  )
+}

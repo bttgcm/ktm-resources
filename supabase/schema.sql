@@ -1,0 +1,50 @@
+-- Kathmandu Resources — Supabase schema
+-- Run in the Supabase SQL editor (or `supabase db push`). Safe to re-run:
+-- statements are idempotent.
+
+-- ---------- Tables ----------
+
+create table if not exists public.venues (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  category text not null,
+  description text,
+  lat double precision not null,
+  lng double precision not null,
+  created_by uuid not null references auth.users (id),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.comments (
+  id uuid primary key default gen_random_uuid(),
+  venue_id uuid not null references public.venues (id) on delete cascade,
+  user_id uuid not null references auth.users (id),
+  body text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists venues_category_idx on public.venues (category);
+create index if not exists comments_venue_idx on public.comments (venue_id);
+
+-- ---------- Row Level Security ----------
+-- Policy per the product rules: anonymous visitors see nothing (cover page
+-- only); authenticated users can read and write venues and comments.
+
+alter table public.venues enable row level security;
+alter table public.comments enable row level security;
+
+drop policy if exists "authenticated users manage venues" on public.venues;
+create policy "authenticated users manage venues"
+  on public.venues
+  for all
+  to authenticated
+  using (true)
+  with check (true);
+
+drop policy if exists "authenticated users manage comments" on public.comments;
+create policy "authenticated users manage comments"
+  on public.comments
+  for all
+  to authenticated
+  using (true)
+  with check (true);

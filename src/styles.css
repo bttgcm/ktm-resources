@@ -1,0 +1,313 @@
+:root {
+  --blue: #2563eb;
+  --red: #e11d48;
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---------- App layout ---------- */
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar h1 {
+  font-size: 1rem;
+  margin: 0;
+}
+
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Cover / auth ---------- */
+.cover {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: linear-gradient(160deg, #dbeafe, #f5f6f8 60%);
+}
+
+.cover-inner {
+  max-width: 26rem;
+  width: 100%;
+  text-align: center;
+}
+
+.cover-tagline {
+  color: var(--muted);
+}
+
+.auth-form {
+  margin-top: 1.25rem;
+  text-align: left;
+}
+
+/* ---------- Common pieces ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 0.75rem;
+}
+
+input,
+textarea,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.6rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.btn {
+  font: inherit;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.btn.primary {
+  background: var(--blue);
+  color: #fff;
+}
+
+.btn.ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chip {
+  display: inline-block;
+  background: #e0eaff;
+  color: var(--blue);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+.error {
+  color: var(--red);
+  font-size: 0.85rem;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  background: #111827;
+  color: #fff;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  max-width: 90vw;
+  cursor: pointer;
+  z-index: 30;
+}
+
+.splash {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--muted);
+}
+
+/* ---------- Map controls / hints ---------- */
+.controls {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  display: flex;
+  gap: 0.5rem;
+  z-index: 10;
+}
+
+.controls select {
+  flex: 1;
+  margin: 0;
+  max-width: 16rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.controls .btn.primary {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.hint {
+  position: absolute;
+  top: 4rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #111827;
+  color: #fff;
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  z-index: 10;
+}
+
+.add-form {
+  position: absolute;
+  top: 4rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  z-index: 20;
+  max-height: calc(100% - 6rem);
+  overflow: auto;
+}
+
+.add-form h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+/* ---------- Bottom sheet ---------- */
+.sheet {
+  height: 42vh;
+  border-top: 1px solid var(--border);
+  background: var(--card);
+  overflow-y: auto;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+.sheet h2 {
+  margin: 0.5rem 0 0.25rem;
+}
+
+.sheet h3 {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 1rem 0 0.25rem;
+}
+
+.back {
+  margin-bottom: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.desc {
+  color: var(--muted);
+}
+
+.search {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.venues,
+.comments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.venues li {
+  padding: 0.75rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.venues li:active {
+  background: #f0f4ff;
+}
+
+.venues .meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.comments li {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.comments li p {
+  margin: 0 0 0.2rem;
+}
+
+.comments small {
+  color: var(--muted);
+}
+
+.empty {
+  color: var(--muted);
+  cursor: default !important;
+}
+
+.comment-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.comment-form input {
+  flex: 1;
+  margin: 0;
+}
