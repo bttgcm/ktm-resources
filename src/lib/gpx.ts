@@ -9,6 +9,9 @@ export interface Track {
   file: string
   /** Track points as [lng, lat], in order. */
   coordinates: [number, number][]
+  /** Elevation in metres per track point, same order as `coordinates`
+   * (0 where the GPX file has no <ele>). */
+  elevations: number[]
   /** Approximate path length in km (haversine sum). */
   distanceKm: number
 }
@@ -40,10 +43,15 @@ function parseGpx(xml: string, file: string): Track {
   }
 
   const coordinates: [number, number][] = []
+  const elevations: number[] = []
   for (const pt of Array.from(doc.getElementsByTagName('trkpt'))) {
     const lat = Number(pt.getAttribute('lat'))
     const lng = Number(pt.getAttribute('lon'))
-    if (Number.isFinite(lat) && Number.isFinite(lng)) coordinates.push([lng, lat])
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      coordinates.push([lng, lat])
+      const ele = Number(pt.querySelector('ele')?.textContent)
+      elevations.push(Number.isFinite(ele) ? ele : 0)
+    }
   }
 
   // Prefer the <trk><name>, fall back to <metadata><name>, then the file name.
@@ -51,7 +59,7 @@ function parseGpx(xml: string, file: string): Track {
   const metaName = doc.querySelector('metadata > name')?.textContent?.trim()
   const name = trkName || metaName || file.replace(/\.gpx$/i, '')
 
-  return { name, file, coordinates, distanceKm: pathLengthKm(coordinates) }
+  return { name, file, coordinates, elevations, distanceKm: pathLengthKm(coordinates) }
 }
 
 /** Great-circle distance between two [lng, lat] points, in km. */
@@ -72,6 +80,25 @@ function pathLengthKm(coordinates: [number, number][]): number {
     total += haversineKm(coordinates[i - 1], coordinates[i])
   }
   return Math.round(total * 10) / 10
+}
+
+/** Cumulative distance in km at each track point (index-aligned with it). */
+export function cumulativeDistances(coordinates: [number, number][]): number[] {
+  const dists: number[] = [0]
+  for (let i = 1; i < coordinates.length; i++) {
+    dists.push(dists[i - 1] + haversineKm(coordinates[i - 1], coordinates[i]))
+  }
+  return dists
+}
+
+/** Total ascent in metres (sum of positive elevation deltas). */
+export function totalAscentM(elevations: number[]): number {
+  let gain = 0
+  for (let i = 1; i < elevations.length; i++) {
+    const d = elevations[i] - elevations[i - 1]
+    if (d > 0) gain += d
+  }
+  return Math.round(gain)
 }
 
 /** Tracks as a GeoJSON FeatureCollection for MapLibre. */
