@@ -13,6 +13,7 @@ export default function MapApp() {
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedTrackFile, setSelectedTrackFile] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [pending, setPending] = useState<{ lng: number; lat: number } | null>(null)
@@ -70,9 +71,14 @@ export default function MapApp() {
   }, [venues, comments, category, search])
 
   const selected = selectedId ? (venues.find((v) => v.id === selectedId) ?? null) : null
+  const selectedTrack = selectedTrackFile
+    ? (tracks.find((t) => t.file === selectedTrackFile) ?? null)
+    : null
 
   // 'cycling' is a special category backed by GPX tracks, not venue rows.
+  // The sheet lists tracks only when the cycling category is selected.
   const showTracks = category === 'all' || category === 'cycling'
+  const sheetTracks = category === 'cycling' ? tracks : []
 
   async function addVenue(e: FormEvent) {
     e.preventDefault()
@@ -144,6 +150,7 @@ export default function MapApp() {
           venues={filtered}
           tracks={showTracks ? tracks : []}
           focusTracks={category === 'cycling'}
+          selectedTrack={selectedTrackFile}
           selectedId={selectedId}
           adding={adding}
           pendingLocation={pending}
@@ -153,13 +160,29 @@ export default function MapApp() {
             setSheetOpen(false)
           }}
           onSelect={(id) => {
+            setSelectedTrackFile(null)
             setSelectedId(id)
             if (id) setSheetOpen(true)
+          }}
+          onSelectTrack={(file) => {
+            setSelectedId(null)
+            setSelectedTrackFile(file)
+            if (file) setSheetOpen(true)
           }}
         />
 
         <div className="controls">
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value)
+              // Leaving the cycling category clears any track selection.
+              if (e.target.value !== 'cycling') {
+                setSelectedTrackFile(null)
+                setSelectedId(null)
+              }
+            }}
+          >
             <option value="all">All categories</option>
             {categories.map((c) => (
               <option key={c} value={c}>
@@ -238,11 +261,14 @@ export default function MapApp() {
       {sheetOpen ? (
         <VenueSheet
           venues={filtered}
+          tracks={sheetTracks}
           comments={comments}
           selected={selected}
+          selectedTrack={selectedTrack}
           search={search}
           onSearch={setSearch}
           onSelect={setSelectedId}
+          onSelectTrack={setSelectedTrackFile}
           onComment={addComment}
           onClose={() => setSheetOpen(false)}
         />

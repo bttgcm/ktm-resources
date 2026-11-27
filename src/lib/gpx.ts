@@ -80,7 +80,7 @@ export function tracksToGeoJSON(tracks: Track[]) {
     type: 'FeatureCollection' as const,
     features: tracks.map((t) => ({
       type: 'Feature' as const,
-      properties: { name: t.name, distanceKm: t.distanceKm },
+      properties: { name: t.name, file: t.file, distanceKm: t.distanceKm },
       geometry: { type: 'LineString' as const, coordinates: t.coordinates },
     })),
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import maplibregl, { Map as MlMap, Marker, Popup, type GeoJSONSource } from 'maplibre-gl'
+import maplibregl, { Map as MlMap, Marker, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Venue } from '../lib/types'
 import type { Track } from '../lib/gpx'
@@ -10,11 +10,13 @@ interface Props {
   venues: Venue[]
   tracks: Track[]
   focusTracks: boolean
+  selectedTrack: string | null
   selectedId: string | null
   adding: boolean
   pendingLocation: { lng: number; lat: number } | null
   onPickLocation: (lngLat: { lng: number; lat: number }) => void
   onSelect: (id: string) => void
+  onSelectTrack: (file: string | null) => void
 }
 
 const KTMCENTER: [number, number] = [85.324, 27.7172]
@@ -56,21 +58,22 @@ export default function Map({
   venues,
   tracks,
   focusTracks,
+  selectedTrack,
   selectedId,
   adding,
   pendingLocation,
   onPickLocation,
   onSelect,
+  onSelectTrack,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MlMap | null>(null)
   const markersRef = useRef<Marker[]>([])
   const pendingMarkerRef = useRef<Marker | null>(null)
-  const popupRef = useRef<Popup | null>(null)
   // Keep latest callbacks/flags in a ref so the click listener added once
   // on map init always calls the current ones without re-binding.
-  const stateRef = useRef({ adding, onPickLocation, onSelect })
-  stateRef.current = { adding, onPickLocation, onSelect }
+  const stateRef = useRef({ adding, onPickLocation, onSelect, onSelectTrack })
+  stateRef.current = { adding, onPickLocation, onSelect, onSelectTrack }
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -131,6 +134,7 @@ export default function Map({
           map.off('mouseenter', 'tracks-line', onTrackEnter)
           map.off('mouseleave', 'tracks-line', onTrackLeave)
           map.removeLayer('tracks-line')
+          map.removeLayer('tracks-selected')
           map.removeLayer('tracks-casing')
           map.removeSource('tracks')
         }
@@ -157,22 +161,24 @@ export default function Map({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': CYCLING_COLOR, 'line-width': 3.5, 'line-opacity': 0.95 },
       })
+      // Highlight overlay for the selected track; filter is updated by the
+      // selectedTrack effect below (matches nothing when nothing is selected).
+      map.addLayer({
+        id: 'tracks-selected',
+        type: 'line',
+        source: 'tracks',
+        filter: ['==', ['get', 'file'], ''],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#0a0a0a', 'line-width': 5.5, 'line-opacity': 0.9 },
+      })
       map.on('click', 'tracks-line', onTrackClick)
       map.on('mouseenter', 'tracks-line', onTrackEnter)
       map.on('mouseleave', 'tracks-line', onTrackLeave)
     }
 
     function onTrackClick(e: maplibregl.MapLayerMouseEvent) {
-      const f = e.features?.[0]
-      if (!f?.properties) return
-      popupRef.current?.remove()
-      popupRef.current = new Popup({ closeButton: false })
-        .setLngLat(e.lngLat)
-        .setHTML(
-          `<strong>${f.properties.name ?? 'Track'}</strong>` +
-            (f.properties.distanceKm ? `<br>${f.properties.distanceKm} km` : ''),
-        )
-        .addTo(map!)
+      const file = e.features?.[0]?.properties?.file
+      if (typeof file === 'string') stateRef.current.onSelectTrack(file)
     }
     function onTrackEnter() {
       map!.getCanvas().style.cursor = 'pointer'
@@ -197,6 +203,25 @@ export default function Map({
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 800 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusTracks])
+
+  // Highlight the selected track's line.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.getLayer('tracks-selected')) return
+    map.setFilter('tracks-selected', ['==', ['get', 'file'], selectedTrack ?? ''])
+  }, [selectedTrack, tracks])
+
+  // Fly to fit the selected track (mirrors the venue fly-to).
+  useEffect(() => {
+    const map = mapRef.current
+    if (!selectedTrack || !map) return
+    const t = tracks.find((x) => x.file === selectedTrack)
+    if (!t || t.coordinates.length === 0) return
+    const bounds = new maplibregl.LngLatBounds()
+    t.coordinates.forEach((c) => bounds.extend(c))
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 80, maxZoom: 15, duration: 800 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedTrack])
 
   // "Placing" marker while adding a venue.
   useEffect(() => {

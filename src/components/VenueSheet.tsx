@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Venue, VenueComment } from '../lib/types'
-import { categoryColor } from '../lib/categories'
+import type { Track } from '../lib/gpx'
+import { categoryColor, CYCLING_COLOR } from '../lib/categories'
 
 interface Props {
   venues: Venue[]
+  tracks: Track[]
   comments: VenueComment[]
   selected: Venue | null
+  selectedTrack: Track | null
   search: string
   onSearch: (s: string) => void
   onSelect: (id: string | null) => void
+  onSelectTrack: (file: string | null) => void
   onComment: (venueId: string, body: string) => void
   onClose: () => void
 }
@@ -20,15 +24,25 @@ function commentsFor(comments: VenueComment[], venueId: string) {
 
 export default function VenueSheet({
   venues,
+  tracks,
   comments,
   selected,
+  selectedTrack,
   search,
   onSearch,
   onSelect,
+  onSelectTrack,
   onComment,
   onClose,
 }: Props) {
   const [draft, setDraft] = useState('')
+
+  // Tracks mode: the sheet lists GPX cycling tracks instead of venues.
+  const trackMode = tracks.length > 0
+  const q = search.trim().toLowerCase()
+  const filteredTracks = q
+    ? tracks.filter((t) => t.name.toLowerCase().includes(q))
+    : tracks
 
   async function submitComment(e: FormEvent) {
     e.preventDefault()
@@ -41,11 +55,28 @@ export default function VenueSheet({
     <section className="sheet">
       <div className="sheet-head">
         <span className="grab" />
-        <button className="btn ghost close" onClick={onClose} aria-label="Hide venues">
+        <button className="btn ghost close" onClick={onClose} aria-label="Hide list">
           ✕
         </button>
       </div>
-      {selected ? (
+      {selectedTrack ? (
+        <div className="detail">
+          <button className="btn ghost back" onClick={() => onSelectTrack(null)}>
+            ← All tracks
+          </button>
+          <h2>{selectedTrack.name}</h2>
+          <span className="chip" style={{ background: CYCLING_COLOR }}>
+            cycling
+          </span>
+          <p className="desc">
+            {selectedTrack.distanceKm} km · {selectedTrack.coordinates.length} recorded
+            points
+          </p>
+          <p className="desc">
+            Source file: <code>{selectedTrack.file}</code>
+          </p>
+        </div>
+      ) : selected ? (
         <div className="detail">
           <button className="btn ghost back" onClick={() => onSelect(null)}>
             ← All venues
@@ -79,6 +110,30 @@ export default function VenueSheet({
               Send
             </button>
           </form>
+        </div>
+      ) : trackMode ? (
+        <div className="list-view">
+          <input
+            className="search"
+            type="search"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Search tracks…"
+          />
+          <ul className="venues">
+            {filteredTracks.map((t) => (
+              <li key={t.file} onClick={() => onSelectTrack(t.file)}>
+                <strong>{t.name}</strong>
+                <span className="meta">
+                  <span className="chip" style={{ background: CYCLING_COLOR }}>
+                    cycling
+                  </span>
+                  <span>{t.distanceKm} km</span>
+                </span>
+              </li>
+            ))}
+            {filteredTracks.length === 0 && <li className="empty">No tracks match.</li>}
+          </ul>
         </div>
       ) : (
         <div className="list-view">
