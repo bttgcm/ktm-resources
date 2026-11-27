@@ -3,11 +3,13 @@ import type { FormEvent } from 'react'
 import Map from './Map'
 import VenueSheet from './VenueSheet'
 import { supabase } from '../lib/supabase'
+import { loadTracks, type Track } from '../lib/gpx'
 import type { Venue, VenueComment } from '../lib/types'
 
 export default function MapApp() {
   const [venues, setVenues] = useState<Venue[]>([])
   const [comments, setComments] = useState<VenueComment[]>([])
+  const [tracks, setTracks] = useState<Track[]>([])
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -35,6 +37,15 @@ export default function MapApp() {
     load()
   }, [load])
 
+  // Cycling GPX tracks from the tracks/ folder (served at /tracks by Vite).
+  useEffect(() => {
+    loadTracks()
+      .then(setTracks)
+      .catch(() => {
+        /* no tracks available — the cycling category just shows an empty map */
+      })
+  }, [])
+
   const categories = useMemo(
     () => Array.from(new Set(venues.map((v) => v.category))).sort(),
     [venues],
@@ -59,6 +70,9 @@ export default function MapApp() {
   }, [venues, comments, category, search])
 
   const selected = selectedId ? (venues.find((v) => v.id === selectedId) ?? null) : null
+
+  // 'cycling' is a special category backed by GPX tracks, not venue rows.
+  const showTracks = category === 'all' || category === 'cycling'
 
   async function addVenue(e: FormEvent) {
     e.preventDefault()
@@ -128,6 +142,8 @@ export default function MapApp() {
       <div className="map-wrap">
         <Map
           venues={filtered}
+          tracks={showTracks ? tracks : []}
+          focusTracks={category === 'cycling'}
           selectedId={selectedId}
           adding={adding}
           pendingLocation={pending}
@@ -150,6 +166,7 @@ export default function MapApp() {
                 {c}
               </option>
             ))}
+            {!categories.includes('cycling') && <option value="cycling">cycling</option>}
           </select>
           <button
             className="btn primary"
@@ -231,7 +248,9 @@ export default function MapApp() {
         />
       ) : (
         <button className="sheet-toggle" onClick={() => setSheetOpen(true)}>
-          ☰ Venues ({filtered.length})
+          {category === 'cycling'
+            ? `☰ Cycling tracks (${tracks.length})`
+            : `☰ Venues (${filtered.length})`}
         </button>
       )}
 

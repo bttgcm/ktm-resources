@@ -54,29 +54,72 @@ body,
   inset: 0;
 }
 
+/* Yomari venue markers */
+.yomari-marker {
+  cursor: pointer;
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
+  transition: transform 0.15s ease;
+}
+
+.yomari-marker.selected svg {
+  transform: scale(1.2);
+  transform-origin: bottom center;
+}
+
 /* ---------- Cover / auth ---------- */
 .cover {
-  min-height: 100%;
+  height: 100%;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1.5rem;
   padding: 1.5rem;
-  background: linear-gradient(160deg, #dbeafe, #f5f6f8 60%);
+  background: linear-gradient(135deg, #dcebff 0%, #eef4ff 45%, #fff9db 100%);
+  overflow: hidden;
 }
 
-.cover-inner {
-  max-width: 26rem;
-  width: 100%;
+/* Giant two-line title: Inter ExtraBold, black. */
+.cover-title {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  color: #0a0a0a;
+  font-size: min(15.5vw, 21vh);
+  line-height: 0.95;
   text-align: center;
+  margin: 0;
+  max-width: 100%;
+  word-break: normal;
+  overflow-wrap: normal;
+  user-select: none;
 }
 
-.cover-tagline {
-  color: var(--muted);
+.btn.primary.cover-login,
+.btn.primary.cover-login:hover,
+.btn.primary.cover-login:disabled {
+  background: #0a0a0a;
+  font-size: 0.85rem;
+  padding: 0.45rem 1.1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.btn.primary.cover-login:hover {
+  background: #222;
 }
 
 .auth-form {
-  margin-top: 1.25rem;
+  margin-top: 0;
+  max-width: 16rem;
+  width: 100%;
   text-align: left;
+}
+
+/* All sign-in buttons are black. */
+.auth-form .btn.primary,
+.auth-form .btn.primary:disabled {
+  background: #0a0a0a;
 }
 
 /* ---------- Common pieces ---------- */
@@ -139,8 +182,9 @@ select {
 
 .chip {
   display: inline-block;
-  background: #e0eaff;
-  color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+  font-weight: 500;
   border-radius: 999px;
   padding: 0.15rem 0.6rem;
   font-size: 0.75rem;

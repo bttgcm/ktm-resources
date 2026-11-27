@@ -49,17 +49,26 @@ Place a CSV with columns `name,category,description,lat,lng` and import it once
 into the Supabase `venues` table (SQL Editor → import data, or a small script).
 The CSV is only seed data — afterwards all edits happen in Postgres.
 
+## Cycling tracks (GPX)
+
+Recorded GPX tracks go in the [tracks/](tracks/) folder. The Vite dev server and
+the production build serve them at `/tracks/<file>.gpx` with an auto-generated
+`/tracks/index.json` manifest — dropping a new `.gpx` file in the folder is all
+it takes. Selecting the **cycling** category on the map draws the tracks as
+lines (tap a line for name and distance); "All categories" shows them too.
+
 ## Project layout
 
 ```
 ├── docs/               requirements + architecture
 ├── supabase/schema.sql database schema + Row Level Security policies
+├── tracks/             recorded GPX cycling tracks (served at /tracks)
 ├── src/
 │   ├── App.tsx         session handling: cover page vs map app
 │   ├── components/
 │   │   ├── Cover.tsx      login/signup page (anonymous users)
 │   │   ├── MapApp.tsx     data fetching + state, add-venue flow
-│   │   ├── Map.tsx        MapLibre map, markers, place-on-click
+│   │   ├── Map.tsx        MapLibre map, markers, GPX track lines, place-on-click
 │   │   └── VenueSheet.tsx bottom sheet: searchable list + venue detail/comment
-│   └── lib/            Supabase client, shared types
+│   └── lib/            Supabase client, shared types, categories, GPX parsing
 ```

@@ -1,10 +1,15 @@
 import { useEffect, useRef } from 'react'
-import maplibregl, { Map as MlMap, Marker } from 'maplibre-gl'
+import maplibregl, { Map as MlMap, Marker, Popup, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Venue } from '../lib/types'
+import type { Track } from '../lib/gpx'
+import { tracksToGeoJSON } from '../lib/gpx'
+import { categoryColor, CYCLING_COLOR } from '../lib/categories'
 
 interface Props {
   venues: Venue[]
+  tracks: Track[]
+  focusTracks: boolean
   selectedId: string | null
   adding: boolean
   pendingLocation: { lng: number; lat: number } | null
@@ -14,8 +19,43 @@ interface Props {
 
 const KTMCENTER: [number, number] = [85.324, 27.7172]
 
+// Yomari-shaped map marker, based on the real photo in /graphic:
+// plump asymmetric body, a narrow bent neck at the top ending in a
+// small kinked two-point tip (the pinched dough end), and a long
+// gently curved spike at the bottom anchored at the map location.
+function yomariElement(color: string, selected: boolean): HTMLElement {
+  const el = document.createElement('div')
+  el.className = 'yomari-marker' + (selected ? ' selected' : '')
+  const face = color.toLowerCase() !== '#0a0a0a'
+  el.innerHTML = `
+    <svg width="30" height="38" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path
+        d="M16 39.5
+           C 10 33, 5.5 26, 5.5 17
+           C 5.5 11, 11 7, 13.6 2.6
+           C 14.4 3.8, 15 4.7, 15.6 5.6
+           C 16.2 4.6, 17 3.6, 17.4 3.4
+           C 17.5 4.6, 17.9 5.4, 18.5 6
+           C 23 7.5, 26.5 10.5, 26.5 17
+           C 26.5 26, 22 33, 16 39.5 Z"
+        fill="${color}"
+      />
+      <ellipse cx="11" cy="14" rx="2.6" ry="5" transform="rotate(15 11 14)" fill="rgba(255,255,255,0.3)" />
+      ${
+        face
+          ? `<circle cx="13.5" cy="20.5" r="1.4" fill="rgba(0,0,0,0.75)" />
+             <circle cx="18.5" cy="20.5" r="1.4" fill="rgba(0,0,0,0.75)" />
+             <path d="M13 24 Q 16 27.5 19 24" fill="none" stroke="rgba(0,0,0,0.75)" stroke-width="1.6" stroke-linecap="round" />`
+          : ''
+      }
+    </svg>`
+  return el
+}
+
 export default function Map({
   venues,
+  tracks,
+  focusTracks,
   selectedId,
   adding,
   pendingLocation,
@@ -26,6 +66,7 @@ export default function Map({
   const mapRef = useRef<MlMap | null>(null)
   const markersRef = useRef<Marker[]>([])
   const pendingMarkerRef = useRef<Marker | null>(null)
+  const popupRef = useRef<Popup | null>(null)
   // Keep latest callbacks/flags in a ref so the click listener added once
   // on map init always calls the current ones without re-binding.
   const stateRef = useRef({ adding, onPickLocation, onSelect })
@@ -61,7 +102,11 @@ export default function Map({
       .filter((v) => Number.isFinite(v.lng) && Number.isFinite(v.lat))
       .map((v) => {
       const marker = new Marker({
-        color: v.id === selectedId ? '#e11d48' : '#2563eb',
+        element: yomariElement(
+          v.id === selectedId ? '#0a0a0a' : categoryColor(v.category),
+          v.id === selectedId,
+        ),
+        anchor: 'bottom',
       })
         .setLngLat([v.lng, v.lat])
         .addTo(map)
@@ -72,6 +117,86 @@ export default function Map({
       return marker
     })
   }, [venues, selectedId])
+
+  // Cycling tracks: a GeoJSON line layer, kept in sync with the `tracks` prop.
+  // Empty `tracks` removes the layers; non-empty adds/updates them.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+
+    const applyTracks = () => {
+      if (tracks.length === 0) {
+        if (map.getSource('tracks')) {
+          map.off('click', 'tracks-line', onTrackClick)
+          map.off('mouseenter', 'tracks-line', onTrackEnter)
+          map.off('mouseleave', 'tracks-line', onTrackLeave)
+          map.removeLayer('tracks-line')
+          map.removeLayer('tracks-casing')
+          map.removeSource('tracks')
+        }
+        return
+      }
+
+      const data = tracksToGeoJSON(tracks)
+      if (map.getSource('tracks')) {
+        ;(map.getSource('tracks') as GeoJSONSource).setData(data)
+        return
+      }
+      map.addSource('tracks', { type: 'geojson', data })
+      map.addLayer({
+        id: 'tracks-casing',
+        type: 'line',
+        source: 'tracks',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': '#ffffff', 'line-width': 7, 'line-opacity': 0.6 },
+      })
+      map.addLayer({
+        id: 'tracks-line',
+        type: 'line',
+        source: 'tracks',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': CYCLING_COLOR, 'line-width': 3.5, 'line-opacity': 0.95 },
+      })
+      map.on('click', 'tracks-line', onTrackClick)
+      map.on('mouseenter', 'tracks-line', onTrackEnter)
+      map.on('mouseleave', 'tracks-line', onTrackLeave)
+    }
+
+    function onTrackClick(e: maplibregl.MapLayerMouseEvent) {
+      const f = e.features?.[0]
+      if (!f?.properties) return
+      popupRef.current?.remove()
+      popupRef.current = new Popup({ closeButton: false })
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<strong>${f.properties.name ?? 'Track'}</strong>` +
+            (f.properties.distanceKm ? `<br>${f.properties.distanceKm} km` : ''),
+        )
+        .addTo(map!)
+    }
+    function onTrackEnter() {
+      map!.getCanvas().style.cursor = 'pointer'
+    }
+    function onTrackLeave() {
+      map!.getCanvas().style.cursor = stateRef.current.adding ? 'crosshair' : ''
+    }
+
+    if (map.isStyleLoaded()) {
+      applyTracks()
+    } else {
+      map.once('load', applyTracks)
+    }
+  }, [tracks])
+
+  // Zoom to fit the tracks when entering the cycling category.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!focusTracks || tracks.length === 0 || !map) return
+    const bounds = new maplibregl.LngLatBounds()
+    tracks.forEach((t) => t.coordinates.forEach((c) => bounds.extend(c)))
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 800 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusTracks])
 
   // "Placing" marker while adding a venue.
   useEffect(() => {

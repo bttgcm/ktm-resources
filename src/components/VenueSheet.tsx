@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import type { Venue, VenueComment } from '../lib/types'
+import { categoryColor } from '../lib/categories'
 
 interface Props {
   venues: Venue[]
@@ -50,7 +51,9 @@ export default function VenueSheet({
             ← All venues
           </button>
           <h2>{selected.name}</h2>
-          <span className="chip">{selected.category}</span>
+          <span className="chip" style={{ background: categoryColor(selected.category) }}>
+            {selected.category}
+          </span>
           {selected.description && <p className="desc">{selected.description}</p>}
 
           <h3>Comments ({commentsFor(comments, selected.id).length})</h3>
@@ -91,7 +94,12 @@ export default function VenueSheet({
               <li key={v.id} onClick={() => onSelect(v.id)}>
                 <strong>{v.name}</strong>
                 <span className="meta">
-                  <span className="chip">{v.category}</span>
+                  <span
+                    className="chip"
+                    style={{ background: categoryColor(v.category) }}
+                  >
+                    {v.category}
+                  </span>
                   <span>{commentsFor(comments, v.id).length} 💬</span>
                 </span>
               </li>

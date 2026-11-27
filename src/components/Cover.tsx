@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 export default function Cover() {
+  const [showAuth, setShowAuth] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -25,12 +26,13 @@ export default function Cover() {
 
   return (
     <div className="cover">
-      <div className="cover-inner">
-        <h1>Kathmandu Resources</h1>
-        <p className="cover-tagline">
-          A community map of selected venues and resources in Kathmandu, Nepal.
-        </p>
+      <h1 className="cover-title">
+        Kathmandu
+        <br />
+        Secret Map
+      </h1>
 
+      {showAuth ? (
         <form className="card auth-form" onSubmit={submit}>
           <label>
             Email
@@ -39,6 +41,7 @@ export default function Cover() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoFocus
               autoComplete="email"
             />
           </label>
@@ -68,7 +71,11 @@ export default function Cover() {
             {mode === 'signin' ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
           </button>
         </form>
-      </div>
+      ) : (
+        <button className="btn primary cover-login" onClick={() => setShowAuth(true)}>
+          Sign in
+        </button>
+      )}
     </div>
   )
 }
