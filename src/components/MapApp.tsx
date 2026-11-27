@@ -192,7 +192,8 @@ export default function MapApp() {
         </button>
       </header>
 
-      <div className="map-wrap">
+      <div className="main">
+        <div className="map-wrap">
         <Map
           venues={filtered}
           tracks={showTracks ? tracks : []}
@@ -303,31 +304,32 @@ export default function MapApp() {
             </div>
           </form>
         )}
-      </div>
+        </div>
 
-      {sheetOpen ? (
-        <VenueSheet
-          venues={filtered}
-          tracks={sheetTracks}
-          comments={comments}
-          trackComments={trackComments}
-          selected={selected}
-          selectedTrack={selectedTrack}
-          search={search}
-          onSearch={setSearch}
-          onSelect={setSelectedId}
-          onSelectTrack={setSelectedTrackFile}
-          onComment={addComment}
-          onTrackComment={addTrackComment}
-          onClose={() => setSheetOpen(false)}
-        />
-      ) : (
-        <button className="sheet-toggle" onClick={() => setSheetOpen(true)}>
-          {category === 'cycling'
-            ? `☰ Cycling tracks (${tracks.length})`
-            : `☰ Venues (${filtered.length})`}
-        </button>
-      )}
+        {sheetOpen ? (
+          <VenueSheet
+            venues={filtered}
+            tracks={sheetTracks}
+            comments={comments}
+            trackComments={trackComments}
+            selected={selected}
+            selectedTrack={selectedTrack}
+            search={search}
+            onSearch={setSearch}
+            onSelect={setSelectedId}
+            onSelectTrack={setSelectedTrackFile}
+            onComment={addComment}
+            onTrackComment={addTrackComment}
+            onClose={() => setSheetOpen(false)}
+          />
+        ) : (
+          <button className="sheet-toggle" onClick={() => setSheetOpen(true)}>
+            {category === 'cycling'
+              ? `☰ Cycling tracks (${tracks.length})`
+              : `☰ Venues (${filtered.length})`}
+          </button>
+        )}
+      </div>
 
       {error && (
         <div className="toast" onClick={() => setError('')}>
