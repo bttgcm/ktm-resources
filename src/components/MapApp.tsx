@@ -23,24 +23,38 @@ export default function MapApp() {
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    const [{ data: vData, error: vErr }, { data: cData, error: cErr }] = await Promise.all([
+    // Load each dataset independently: a failure in one (e.g. an expired
+    // session, or track_comments not created yet) must not blank out the
+    // others.
+    const [vRes, cRes] = await Promise.all([
       supabase.from('venues').select('*').order('name'),
       supabase.from('comments').select('*').order('created_at'),
     ])
-    if (vErr || cErr) {
-      setError((vErr ?? cErr)?.message ?? 'Failed to load data')
-      return
+    const problems = [vRes.error, cRes.error].filter(Boolean).map((e) => e!.message)
+    if (problems.length > 0) setError(problems.join(' · '))
+    // An expired/invalid token makes every query fail; sign out so the user
+    // lands on the login page instead of an empty map.
+    if (vRes.error || cRes.error) {
+      const authError = [vRes.error, cRes.error].find(
+        (e) =>
+          e &&
+          (e.code === '401' || e.code === 'PGRST301' || /jwt|token|expired/i.test(e.message)),
+      )
+      if (authError) {
+        await supabase.auth.signOut()
+        return
+      }
     }
-    setVenues(vData ?? [])
-    setComments(cData ?? [])
+    if (!vRes.error) setVenues(vRes.data ?? [])
+    if (!cRes.error) setComments(cRes.data ?? [])
 
     // Track comments: the table only exists after schema.sql is (re-)run in
     // Supabase; until then just skip loading instead of raising an error.
-    const { data: tcData, error: tcErr } = await supabase
+    const tcRes = await supabase
       .from('track_comments')
       .select('*')
       .order('created_at')
-    if (!tcErr) setTrackComments(tcData ?? [])
+    if (!tcRes.error) setTrackComments(tcRes.data ?? [])
   }, [])
 
   useEffect(() => {
