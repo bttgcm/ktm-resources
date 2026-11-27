@@ -29,8 +29,9 @@ body,
   height: 100%;
 }
 
-/* Map + list container: stacked (list below map) on small screens,
-   side-by-side (list on the right half) on wide screens. */
+/* Map + list container: stacked on small screens; on wide screens the list
+   becomes a 40%-width panel on the LEFT of the map. The panel only appears
+   once a category or track is selected. */
 .main {
   position: relative;
   display: flex;
@@ -39,21 +40,41 @@ body,
   flex-direction: column;
 }
 
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 54vh;
+  background: var(--card);
+}
+
+.side-panel .sheet {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+
+/* Elevation window at the top of the left panel */
+.elev-window {
+  flex: none;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.75rem 0.4rem;
+}
+
 @media (min-width: 900px) {
   .main {
     flex-direction: row;
   }
   .main .map-wrap {
+    order: 2; /* map on the right */
     flex: 1;
   }
-  .sheet {
-    width: 50%;
+  .side-panel {
+    order: 1; /* list on the left */
+    width: 40%;
     height: auto;
-    border-top: none;
-    border-left: 1px solid var(--border);
-  }
-  .sheet-toggle {
-    left: 25%; /* centred over the map half */
+    border-right: 1px solid var(--border);
   }
 }
 
@@ -82,20 +103,7 @@ body,
   inset: 0;
 }
 
-/* ---------- Elevation profile overlay ---------- */
-.elev-overlay {
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: calc(4.2rem + env(safe-area-inset-bottom));
-  z-index: 12; /* above the map, below the bottom sheet (15/20) */
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 0.5rem 0.75rem 0.4rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
-
+/* ---------- Elevation window (inside the left panel) ---------- */
 .elev-head {
   display: flex;
   align-items: center;
@@ -369,22 +377,6 @@ select {
 }
 
 /* ---------- Bottom sheet ---------- */
-.sheet-toggle {
-  position: absolute;
-  left: 50%;
-  bottom: calc(1rem + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 15;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.7rem 1.2rem;
-  font: inherit;
-  font-size: 0.95rem;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-}
-
 .sheet {
   height: 46vh;
   border-top: 1px solid var(--border);

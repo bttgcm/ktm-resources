@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import maplibregl, { Map as MlMap, Marker, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Venue } from '../lib/types'
 import type { Track } from '../lib/gpx'
 import { tracksToGeoJSON } from '../lib/gpx'
 import { categoryColor, CYCLING_COLOR } from '../lib/categories'
-import ElevationProfile from './ElevationProfile'
 
 interface Props {
   venues: Venue[]
   tracks: Track[]
   focusTracks: boolean
   selectedTrack: string | null
+  /** Index of the track point picked on the elevation profile (or null). */
+  pickPoint: number | null
+  /** The track the pickPoint refers to (or null). */
+  pickTrack: Track | null
   selectedId: string | null
   adding: boolean
   pendingLocation: { lng: number; lat: number } | null
@@ -60,6 +63,8 @@ export default function Map({
   tracks,
   focusTracks,
   selectedTrack,
+  pickPoint,
+  pickTrack,
   selectedId,
   adding,
   pendingLocation,
@@ -72,9 +77,6 @@ export default function Map({
   const markersRef = useRef<Marker[]>([])
   const pendingMarkerRef = useRef<Marker | null>(null)
   const pickMarkerRef = useRef<Marker | null>(null)
-  // Elevation profile: picked point index + user-hidden flag.
-  const [pickedIdx, setPickedIdx] = useState<number | null>(null)
-  const [elevHidden, setElevHidden] = useState(false)
   // Keep latest callbacks/flags in a ref so the click listener added once
   // on map init always calls the current ones without re-binding.
   const stateRef = useRef({ adding, onPickLocation, onSelect, onSelectTrack })
@@ -263,23 +265,16 @@ export default function Map({
     if (map) map.getCanvas().style.cursor = adding ? 'crosshair' : ''
   }, [adding])
 
-  // Elevation profile: reset hide/pick state when the selection changes.
-  useEffect(() => {
-    setElevHidden(false)
-    setPickedIdx(null)
-  }, [selectedTrack])
-
   // Marker + fly-to for the point picked on the elevation profile.
   useEffect(() => {
     const map = mapRef.current
     if (!map) return
-    const t = selectedTrack ? tracks.find((x) => x.file === selectedTrack) : null
-    if (pickedIdx == null || !t) {
+    if (pickPoint == null || !pickTrack) {
       pickMarkerRef.current?.remove()
       pickMarkerRef.current = null
       return
     }
-    const c = t.coordinates[pickedIdx]
+    const c = pickTrack.coordinates[pickPoint]
     if (!c) return
     if (!pickMarkerRef.current) {
       pickMarkerRef.current = new Marker({ color: '#0a0a0a' }).setLngLat(c).addTo(map)
@@ -287,31 +282,7 @@ export default function Map({
       pickMarkerRef.current.setLngLat(c)
     }
     map.flyTo({ center: c, zoom: Math.max(map.getZoom(), 15), duration: 600 })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickedIdx, selectedTrack])
+  }, [pickPoint, pickTrack])
 
-  const selectedTrackObj = selectedTrack
-    ? (tracks.find((t) => t.file === selectedTrack) ?? null)
-    : null
-
-  return (
-    <>
-      <div ref={containerRef} className="map" />
-      {selectedTrackObj && !elevHidden && (
-        <div className="elev-overlay">
-          <div className="elev-head">
-            <span>Elevation profile</span>
-            <button
-              className="elev-close"
-              onClick={() => setElevHidden(true)}
-              aria-label="Hide elevation profile"
-            >
-              ✕
-            </button>
-          </div>
-          <ElevationProfile track={selectedTrackObj} onPickPoint={setPickedIdx} />
-        </div>
-      )}
-    </>
-  )
+  return <div ref={containerRef} className="map" />
 }

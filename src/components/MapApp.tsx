@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import Map from './Map'
 import VenueSheet from './VenueSheet'
+import ElevationProfile from './ElevationProfile'
 import { supabase } from '../lib/supabase'
 import { loadTracks, type Track } from '../lib/gpx'
 import type { Venue, VenueComment, TrackComment } from '../lib/types'
@@ -15,6 +16,9 @@ export default function MapApp() {
   const [search, setSearch] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedTrackFile, setSelectedTrackFile] = useState<string | null>(null)
+  // Point picked on the elevation profile + panel visibility flag.
+  const [pickedPoint, setPickedPoint] = useState<number | null>(null)
+  const [elevHidden, setElevHidden] = useState(false)
   const [adding, setAdding] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [pending, setPending] = useState<{ lng: number; lat: number } | null>(null)
@@ -99,9 +103,15 @@ export default function MapApp() {
     : null
 
   // 'cycling' is a special category backed by GPX tracks, not venue rows.
-  // The sheet lists tracks only when the cycling category is selected.
+  // The panel lists tracks only when the cycling category is selected.
   const showTracks = category === 'all' || category === 'cycling'
   const sheetTracks = category === 'cycling' ? tracks : []
+
+  // Reset the elevation pick when the track selection changes.
+  useEffect(() => {
+    setPickedPoint(null)
+    setElevHidden(false)
+  }, [selectedTrackFile])
 
   async function addVenue(e: FormEvent) {
     e.preventDefault()
@@ -199,6 +209,8 @@ export default function MapApp() {
           tracks={showTracks ? tracks : []}
           focusTracks={category === 'cycling'}
           selectedTrack={selectedTrackFile}
+          pickPoint={pickedPoint}
+          pickTrack={selectedTrack}
           selectedId={selectedId}
           adding={adding}
           pendingLocation={pending}
@@ -210,12 +222,12 @@ export default function MapApp() {
           onSelect={(id) => {
             setSelectedTrackFile(null)
             setSelectedId(id)
-            if (id) setSheetOpen(true)
+            setSheetOpen(true)
           }}
           onSelectTrack={(file) => {
             setSelectedId(null)
             setSelectedTrackFile(file)
-            if (file) setSheetOpen(true)
+            setSheetOpen(true)
           }}
         />
 
@@ -224,7 +236,9 @@ export default function MapApp() {
             value={category}
             onChange={(e) => {
               setCategory(e.target.value)
-              // Leaving the cycling category clears any track selection.
+              // Selecting a category opens the list panel; leaving the
+              // cycling category clears any track selection.
+              setSheetOpen(true)
               if (e.target.value !== 'cycling') {
                 setSelectedTrackFile(null)
                 setSelectedId(null)
@@ -306,28 +320,39 @@ export default function MapApp() {
         )}
         </div>
 
-        {sheetOpen ? (
-          <VenueSheet
-            venues={filtered}
-            tracks={sheetTracks}
-            comments={comments}
-            trackComments={trackComments}
-            selected={selected}
-            selectedTrack={selectedTrack}
-            search={search}
-            onSearch={setSearch}
-            onSelect={setSelectedId}
-            onSelectTrack={setSelectedTrackFile}
-            onComment={addComment}
-            onTrackComment={addTrackComment}
-            onClose={() => setSheetOpen(false)}
-          />
-        ) : (
-          <button className="sheet-toggle" onClick={() => setSheetOpen(true)}>
-            {category === 'cycling'
-              ? `☰ Cycling tracks (${tracks.length})`
-              : `☰ Venues (${filtered.length})`}
-          </button>
+        {sheetOpen && (
+          <aside className="side-panel">
+            {selectedTrack && !elevHidden && (
+              <div className="elev-window">
+                <div className="elev-head">
+                  <span>Elevation profile</span>
+                  <button
+                    className="elev-close"
+                    onClick={() => setElevHidden(true)}
+                    aria-label="Hide elevation profile"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <ElevationProfile track={selectedTrack} onPickPoint={setPickedPoint} />
+              </div>
+            )}
+            <VenueSheet
+              venues={filtered}
+              tracks={sheetTracks}
+              comments={comments}
+              trackComments={trackComments}
+              selected={selected}
+              selectedTrack={selectedTrack}
+              search={search}
+              onSearch={setSearch}
+              onSelect={setSelectedId}
+              onSelectTrack={setSelectedTrackFile}
+              onComment={addComment}
+              onTrackComment={addTrackComment}
+              onClose={() => setSheetOpen(false)}
+            />
+          </aside>
         )}
       </div>
 
