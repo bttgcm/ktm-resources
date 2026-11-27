@@ -16,3 +16,12 @@ export interface VenueComment {
   body: string
   created_at: string
 }
+
+// Comments on GPX tracks; tracks are files, referenced by file name.
+export interface TrackComment {
+  id: string
+  track_file: string
+  user_id: string
+  body: string
+  created_at: string
+}

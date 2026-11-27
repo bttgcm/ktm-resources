@@ -4,11 +4,12 @@ import Map from './Map'
 import VenueSheet from './VenueSheet'
 import { supabase } from '../lib/supabase'
 import { loadTracks, type Track } from '../lib/gpx'
-import type { Venue, VenueComment } from '../lib/types'
+import type { Venue, VenueComment, TrackComment } from '../lib/types'
 
 export default function MapApp() {
   const [venues, setVenues] = useState<Venue[]>([])
   const [comments, setComments] = useState<VenueComment[]>([])
+  const [trackComments, setTrackComments] = useState<TrackComment[]>([])
   const [tracks, setTracks] = useState<Track[]>([])
   const [category, setCategory] = useState('all')
   const [search, setSearch] = useState('')
@@ -32,6 +33,14 @@ export default function MapApp() {
     }
     setVenues(vData ?? [])
     setComments(cData ?? [])
+
+    // Track comments: the table only exists after schema.sql is (re-)run in
+    // Supabase; until then just skip loading instead of raising an error.
+    const { data: tcData, error: tcErr } = await supabase
+      .from('track_comments')
+      .select('*')
+      .order('created_at')
+    if (!tcErr) setTrackComments(tcData ?? [])
   }, [])
 
   useEffect(() => {
@@ -125,6 +134,30 @@ export default function MapApp() {
       .insert({ venue_id: venueId, user_id: user.id, body })
     if (error) {
       setError(error.message)
+      return
+    }
+    await load()
+  }
+
+  async function addTrackComment(trackFile: string, body: string) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user) {
+      setError('Not signed in')
+      return
+    }
+    const { error } = await supabase
+      .from('track_comments')
+      .insert({ track_file: trackFile, user_id: user.id, body })
+    if (error) {
+      // Most likely the track_comments table doesn't exist yet.
+      setError(
+        error.message.includes('does not exist') ||
+          error.message.includes('schema cache')
+          ? 'Track comments need the updated schema.sql run in Supabase first'
+          : error.message,
+      )
       return
     }
     await load()
@@ -263,6 +296,7 @@ export default function MapApp() {
           venues={filtered}
           tracks={sheetTracks}
           comments={comments}
+          trackComments={trackComments}
           selected={selected}
           selectedTrack={selectedTrack}
           search={search}
@@ -270,6 +304,7 @@ export default function MapApp() {
           onSelect={setSelectedId}
           onSelectTrack={setSelectedTrackFile}
           onComment={addComment}
+          onTrackComment={addTrackComment}
           onClose={() => setSheetOpen(false)}
         />
       ) : (

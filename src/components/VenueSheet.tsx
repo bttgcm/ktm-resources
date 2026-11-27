@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import type { Venue, VenueComment } from '../lib/types'
+import type { Venue, VenueComment, TrackComment } from '../lib/types'
 import type { Track } from '../lib/gpx'
 import { categoryColor, CYCLING_COLOR } from '../lib/categories'
 
@@ -8,6 +8,7 @@ interface Props {
   venues: Venue[]
   tracks: Track[]
   comments: VenueComment[]
+  trackComments: TrackComment[]
   selected: Venue | null
   selectedTrack: Track | null
   search: string
@@ -15,6 +16,7 @@ interface Props {
   onSelect: (id: string | null) => void
   onSelectTrack: (file: string | null) => void
   onComment: (venueId: string, body: string) => void
+  onTrackComment: (trackFile: string, body: string) => void
   onClose: () => void
 }
 
@@ -22,10 +24,15 @@ function commentsFor(comments: VenueComment[], venueId: string) {
   return comments.filter((c) => c.venue_id === venueId)
 }
 
+function trackCommentsFor(comments: TrackComment[], trackFile: string) {
+  return comments.filter((c) => c.track_file === trackFile)
+}
+
 export default function VenueSheet({
   venues,
   tracks,
   comments,
+  trackComments,
   selected,
   selectedTrack,
   search,
@@ -33,6 +40,7 @@ export default function VenueSheet({
   onSelect,
   onSelectTrack,
   onComment,
+  onTrackComment,
   onClose,
 }: Props) {
   const [draft, setDraft] = useState('')
@@ -50,6 +58,15 @@ export default function VenueSheet({
     onComment(selected.id, draft.trim())
     setDraft('')
   }
+
+  async function submitTrackComment(e: FormEvent) {
+    e.preventDefault()
+    if (!selectedTrack || !draft.trim()) return
+    onTrackComment(selectedTrack.file, draft.trim())
+    setDraft('')
+  }
+
+  const tc = selectedTrack ? trackCommentsFor(trackComments, selectedTrack.file) : []
 
   return (
     <section className="sheet">
@@ -75,6 +92,30 @@ export default function VenueSheet({
           <p className="desc">
             Source file: <code>{selectedTrack.file}</code>
           </p>
+
+          <h3>Comments ({tc.length})</h3>
+          <ul className="comments">
+            {tc.map((c) => (
+              <li key={c.id}>
+                <p>{c.body}</p>
+                <small>{new Date(c.created_at).toLocaleString()}</small>
+              </li>
+            ))}
+            {tc.length === 0 && (
+              <li className="empty">No comments yet — be the first.</li>
+            )}
+          </ul>
+
+          <form className="comment-form" onSubmit={submitTrackComment}>
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder="Write a comment…"
+            />
+            <button className="btn primary" type="submit" disabled={!draft.trim()}>
+              Send
+            </button>
+          </form>
         </div>
       ) : selected ? (
         <div className="detail">
