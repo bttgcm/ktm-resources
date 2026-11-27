@@ -122,6 +122,22 @@ body,
   padding: 0 0.2rem;
 }
 
+/* Download button in the track list */
+.track-dl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--card);
+  background: var(--blue);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.track-dl:hover {
+  filter: brightness(1.1);
+}
+
 .elev-profile svg {
   display: block;
   width: 100%;

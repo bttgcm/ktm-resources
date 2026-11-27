@@ -166,10 +166,20 @@ export default function VenueSheet({
               <li key={t.file} onClick={() => onSelectTrack(t.file)}>
                 <strong>{t.name}</strong>
                 <span className="meta">
+                  <span>{t.distanceKm} km</span>
                   <span className="chip" style={{ background: CYCLING_COLOR }}>
                     cycling
                   </span>
-                  <span>{t.distanceKm} km</span>
+                  <a
+                    className="track-dl"
+                    href={`/tracks/${encodeURIComponent(t.file)}`}
+                    download={t.file}
+                    onClick={(e) => e.stopPropagation()}
+                    title={`Download ${t.file}`}
+                    aria-label={`Download ${t.file}`}
+                  >
+                    ⬇ GPX
+                  </a>
                 </span>
               </li>
             ))}
