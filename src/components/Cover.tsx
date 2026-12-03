@@ -5,15 +5,25 @@ import { supabase } from '../lib/supabase'
 export default function Cover() {
   const [showAuth, setShowAuth] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+
+  // Users only type a name; internally every account lives under a fixed
+  // domain. A value containing '@' is treated as a full email so accounts
+  // created with real email addresses keep working.
+  const AUTH_DOMAIN = 'ktm.local'
+  function authEmail(): string {
+    const value = username.trim()
+    return value.includes('@') ? value : `${value.toLowerCase()}@${AUTH_DOMAIN}`
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError('')
+    const email = authEmail()
     const { error } =
       mode === 'signin'
         ? await supabase.auth.signInWithPassword({ email, password })
@@ -35,14 +45,15 @@ export default function Cover() {
       {showAuth ? (
         <form className="card auth-form" onSubmit={submit}>
           <label>
-            Email
+            Username
             <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
               autoFocus
-              autoComplete="email"
+              autoComplete="username"
+              placeholder="your name"
             />
           </label>
           <label>
