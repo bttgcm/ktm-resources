@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import maplibregl, { Map as MlMap, Marker, type GeoJSONSource } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Venue } from '../lib/types'
@@ -25,6 +25,53 @@ interface Props {
 
 const KTMCENTER: [number, number] = [85.324, 27.7172]
 
+// --- Shops & amenities from OpenStreetMap (Overpass API) ---
+// Loaded on demand for the current map view once the user zooms in far
+// enough; results are cached so panning back re-shows them for free.
+const MIN_POI_ZOOM = 14
+const OVERPASS_URLS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+]
+const AMENITY_KINDS =
+  'restaurant|cafe|fast_food|bar|pub|food_court|ice_cream|bank|atm|pharmacy|hospital|clinic|doctors|dentist|fuel|marketplace'
+
+interface PoiFeature {
+  key: string
+  lng: number
+  lat: number
+  name: string
+  kind: string
+}
+
+function poisToGeoJSON(cache: Record<string, PoiFeature>) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: Object.values(cache).map((p) => ({
+      type: 'Feature' as const,
+      properties: { name: p.name, kind: p.kind },
+      geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] as [number, number] },
+    })),
+  }
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => {
+    switch (c) {
+      case '&':
+        return '&amp;'
+      case '<':
+        return '&lt;'
+      case '>':
+        return '&gt;'
+      case '"':
+        return '&quot;'
+      default:
+        return '&#39;'
+    }
+  })
+}
+
 export default function Map({
   venues,
   tracks,
@@ -44,16 +91,24 @@ export default function Map({
   const markersRef = useRef<Marker[]>([])
   const pendingMarkerRef = useRef<Marker | null>(null)
   const pickMarkerRef = useRef<Marker | null>(null)
+  // NOTE: a Record, not `new Map()` — the component below is named Map and
+  // shadows the built-in constructor within this module.
+  const poiCacheRef = useRef<Record<string, PoiFeature>>({})
+  const poiSeqRef = useRef(0)
+  const loadPoisRef = useRef<(() => void) | null>(null)
+  const [showPois, setShowPois] = useState(true)
   // Keep latest callbacks/flags in a ref so the click listener added once
   // on map init always calls the current ones without re-binding.
-  const stateRef = useRef({ adding, onPickLocation, onSelect, onSelectTrack })
-  stateRef.current = { adding, onPickLocation, onSelect, onSelectTrack }
+  const stateRef = useRef({ adding, onPickLocation, onSelect, onSelectTrack, showPois })
+  stateRef.current = { adding, onPickLocation, onSelect, onSelectTrack, showPois }
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
     const map = new MlMap({
       container: containerRef.current,
-      style: 'https://tiles.openfreemap.org/styles/liberty',
+      // OpenFreeMap "bright": renders shop/amenity icons and labels at lower
+      // zooms than "liberty", and is free with no API key.
+      style: 'https://tiles.openfreemap.org/styles/bright',
       center: KTMCENTER,
       zoom: 12,
     })
@@ -62,11 +117,141 @@ export default function Map({
       if (!stateRef.current.adding) return
       stateRef.current.onPickLocation({ lng: e.lngLat.lng, lat: e.lngLat.lat })
     })
+
+    // Fetch shops/amenities for the current view from Overpass. Runs on map
+    // load and on every move end; a sequence counter drops stale responses.
+    const loadPois = async () => {
+      if (!stateRef.current.showPois || map.getZoom() < MIN_POI_ZOOM) return
+      const raw = map.getBounds()
+      // LngLatBounds has no pad(); expand the box by 25% of its size.
+      const latPad = (raw.getNorth() - raw.getSouth()) * 0.25
+      const lngPad = (raw.getEast() - raw.getWest()) * 0.25
+      const bbox = [
+        raw.getSouth() - latPad,
+        raw.getWest() - lngPad,
+        raw.getNorth() + latPad,
+        raw.getEast() + lngPad,
+      ].join(',')
+      const seq = ++poiSeqRef.current
+      const query =
+        `[out:json][timeout:25];(` +
+        `nwr["shop"](${bbox});` +
+        `nwr["amenity"~"^(${AMENITY_KINDS})$"](${bbox});` +
+        `);out center 400;`
+      for (const url of OVERPASS_URLS) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'data=' + encodeURIComponent(query),
+          })
+          if (!res.ok) continue
+          const json = await res.json()
+          for (const el of json.elements ?? []) {
+            const lat = el.lat ?? el.center?.lat
+            const lon = el.lon ?? el.center?.lon
+            const tags = el.tags ?? {}
+            const name: string | undefined = tags.name
+            if (!Number.isFinite(lat) || !Number.isFinite(lon) || !name) continue
+            const kind = tags.shop
+              ? `Shop · ${String(tags.shop).replace(/_/g, ' ')}`
+              : `Amenity · ${String(tags.amenity).replace(/_/g, ' ')}`
+            poiCacheRef.current[`${el.type}/${el.id}`] = {
+              key: `${el.type}/${el.id}`,
+              lng: lon,
+              lat,
+              name,
+              kind,
+            }
+          }
+          if (Object.keys(poiCacheRef.current).length > 4000) poiCacheRef.current = {}
+          if (seq !== poiSeqRef.current) return // a newer request superseded this one
+          ;(map.getSource('pois') as GeoJSONSource | undefined)?.setData(
+            poisToGeoJSON(poiCacheRef.current),
+          )
+          return
+        } catch {
+          // try the next mirror; on total failure keep existing data
+        }
+      }
+    }
+    loadPoisRef.current = loadPois
+
+    map.on('load', () => {
+      map.addSource('pois', { type: 'geojson', data: poisToGeoJSON(poiCacheRef.current) })
+      map.addLayer({
+        id: 'pois-circle',
+        type: 'circle',
+        source: 'pois',
+        minzoom: MIN_POI_ZOOM - 1,
+        paint: {
+          'circle-radius': 5,
+          'circle-color': '#7c3aed',
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#ffffff',
+        },
+      })
+      map.addLayer({
+        id: 'pois-label',
+        type: 'symbol',
+        source: 'pois',
+        minzoom: 15.5,
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-size': 11,
+          'text-offset': [0, 1.1],
+          'text-anchor': 'top',
+        },
+        paint: {
+          'text-color': '#4c1d95',
+          'text-halo-color': '#ffffff',
+          'text-halo-width': 1.4,
+        },
+      })
+      map.on('click', 'pois-circle', onPoiClick)
+      map.on('mouseenter', 'pois-circle', () => {
+        map.getCanvas().style.cursor = 'pointer'
+      })
+      map.on('mouseleave', 'pois-circle', () => {
+        map.getCanvas().style.cursor = 'default'
+      })
+      map.on('moveend', () => {
+        void loadPois()
+      })
+      void loadPois()
+    })
+
+    function onPoiClick(e: maplibregl.MapLayerMouseEvent) {
+      const f = e.features?.[0]
+      if (!f) return
+      const { name, kind } = (f.properties ?? {}) as { name?: string; kind?: string }
+      new maplibregl.Popup({ offset: 12, closeButton: false })
+        .setLngLat(
+          (f.geometry as unknown as { coordinates: [number, number] }).coordinates,
+        )
+        .setHTML(
+          `<strong>${escapeHtml(name ?? 'Unnamed')}</strong>` +
+            (kind ? `<br/><span>${escapeHtml(kind)}</span>` : ''),
+        )
+        .addTo(map)
+    }
+
     return () => {
       map.remove()
       mapRef.current = null
+      loadPoisRef.current = null
     }
   }, [])
+
+  // Show/hide the OSM POI layer; fetch fresh data when switching it on.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    const vis = showPois ? 'visible' : 'none'
+    if (map.getLayer('pois-circle')) map.setLayoutProperty('pois-circle', 'visibility', vis)
+    if (map.getLayer('pois-label')) map.setLayoutProperty('pois-label', 'visibility', vis)
+    if (showPois && map.isStyleLoaded()) loadPoisRef.current?.()
+  }, [showPois])
 
   // Venue markers: rebuilt on venues/selection change (dataset is small).
   useEffect(() => {
@@ -251,5 +436,17 @@ export default function Map({
     map.flyTo({ center: c, zoom: Math.max(map.getZoom(), 15), duration: 600 })
   }, [pickPoint, pickTrack])
 
-  return <div ref={containerRef} className="map" />
+  return (
+    <>
+      <div ref={containerRef} className="map" />
+      <button
+        type="button"
+        className={`poi-toggle${showPois ? ' on' : ''}`}
+        onClick={() => setShowPois((s) => !s)}
+        title="Shops & amenities from OpenStreetMap (loads from zoom 14)"
+      >
+        {showPois ? 'POIs: on' : 'POIs: off'}
+      </button>
+    </>
+  )
 }

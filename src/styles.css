@@ -103,6 +103,30 @@ body,
   inset: 0;
 }
 
+/* OSM POI layer toggle, top-right of the map */
+.poi-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+.poi-toggle.on {
+  background: #ede9fe;
+  border-color: #7c3aed;
+  color: #4c1d95;
+}
+
 /* ---------- Elevation window (inside the left panel) ---------- */
 .elev-head {
   display: flex;
