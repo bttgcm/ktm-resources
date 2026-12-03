@@ -25,39 +25,6 @@ interface Props {
 
 const KTMCENTER: [number, number] = [85.324, 27.7172]
 
-// Yomari-shaped map marker, based on the real photo in /graphic:
-// plump asymmetric body, a narrow bent neck at the top ending in a
-// small kinked two-point tip (the pinched dough end), and a long
-// gently curved spike at the bottom anchored at the map location.
-function yomariElement(color: string, selected: boolean): HTMLElement {
-  const el = document.createElement('div')
-  el.className = 'yomari-marker' + (selected ? ' selected' : '')
-  const face = color.toLowerCase() !== '#0a0a0a'
-  el.innerHTML = `
-    <svg width="30" height="38" viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path
-        d="M16 39.5
-           C 10 33, 5.5 26, 5.5 17
-           C 5.5 11, 11 7, 13.6 2.6
-           C 14.4 3.8, 15 4.7, 15.6 5.6
-           C 16.2 4.6, 17 3.6, 17.4 3.4
-           C 17.5 4.6, 17.9 5.4, 18.5 6
-           C 23 7.5, 26.5 10.5, 26.5 17
-           C 26.5 26, 22 33, 16 39.5 Z"
-        fill="${color}"
-      />
-      <ellipse cx="11" cy="14" rx="2.6" ry="5" transform="rotate(15 11 14)" fill="rgba(255,255,255,0.3)" />
-      ${
-        face
-          ? `<circle cx="13.5" cy="20.5" r="1.4" fill="rgba(0,0,0,0.75)" />
-             <circle cx="18.5" cy="20.5" r="1.4" fill="rgba(0,0,0,0.75)" />
-             <path d="M13 24 Q 16 27.5 19 24" fill="none" stroke="rgba(0,0,0,0.75)" stroke-width="1.6" stroke-linecap="round" />`
-          : ''
-      }
-    </svg>`
-  return el
-}
-
 export default function Map({
   venues,
   tracks,
@@ -111,12 +78,11 @@ export default function Map({
       // (e.g. from a CSV import) can never break the whole map.
       .filter((v) => Number.isFinite(v.lng) && Number.isFinite(v.lat))
       .map((v) => {
+      // Standard MapLibre pin, tinted per category; the selected venue is
+      // dark and slightly larger.
       const marker = new Marker({
-        element: yomariElement(
-          v.id === selectedId ? '#0a0a0a' : categoryColor(v.category),
-          v.id === selectedId,
-        ),
-        anchor: 'bottom',
+        color: v.id === selectedId ? '#0a0a0a' : categoryColor(v.category),
+        scale: v.id === selectedId ? 1.3 : 1,
       })
         .setLngLat([v.lng, v.lat])
         .addTo(map)
@@ -191,7 +157,7 @@ export default function Map({
       map!.getCanvas().style.cursor = 'pointer'
     }
     function onTrackLeave() {
-      map!.getCanvas().style.cursor = stateRef.current.adding ? 'crosshair' : ''
+      map!.getCanvas().style.cursor = 'default'
     }
 
     if (map.isStyleLoaded()) {
@@ -259,10 +225,11 @@ export default function Map({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId])
 
-  // Crosshair cursor in add mode.
+  // Normal arrow cursor on the map (instead of MapLibre's grab hand);
+  // re-applied when add-mode toggles so nothing else overrides it.
   useEffect(() => {
     const map = mapRef.current
-    if (map) map.getCanvas().style.cursor = adding ? 'crosshair' : ''
+    if (map) map.getCanvas().style.cursor = 'default'
   }, [adding])
 
   // Marker + fly-to for the point picked on the elevation profile.

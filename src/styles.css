@@ -178,18 +178,6 @@ body,
   margin-top: 0.15rem;
 }
 
-/* Yomari venue markers */
-.yomari-marker {
-  cursor: pointer;
-  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.35));
-  transition: transform 0.15s ease;
-}
-
-.yomari-marker.selected svg {
-  transform: scale(1.2);
-  transform-origin: bottom center;
-}
-
 /* ---------- Cover / auth ---------- */
 .cover {
   height: 100%;
