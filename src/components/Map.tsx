@@ -72,6 +72,25 @@ function escapeHtml(s: string): string {
   })
 }
 
+const EMPTY_FEATURE_COLLECTION = { type: 'FeatureCollection' as const, features: [] }
+
+/** Rough circle (polygon) of `radiusM` metres around a point, for the GPS accuracy indicator. */
+function accuracyCircle(lng: number, lat: number, radiusM: number) {
+  const km = radiusM / 1000
+  const dLat = km / 111.32
+  const dLng = km / (111.32 * Math.max(0.1, Math.cos((lat * Math.PI) / 180)))
+  const ring: [number, number][] = []
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 2 * Math.PI
+    ring.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)])
+  }
+  return {
+    type: 'Feature' as const,
+    properties: {},
+    geometry: { type: 'Polygon' as const, coordinates: [ring] },
+  }
+}
+
 export default function Map({
   venues,
   tracks,
@@ -96,7 +115,10 @@ export default function Map({
   const poiCacheRef = useRef<Record<string, PoiFeature>>({})
   const poiSeqRef = useRef(0)
   const loadPoisRef = useRef<(() => void) | null>(null)
+  const userMarkerRef = useRef<Marker | null>(null)
   const [showPois, setShowPois] = useState(true)
+  const [locating, setLocating] = useState(false)
+  const [located, setLocated] = useState(false)
   // Keep latest callbacks/flags in a ref so the click listener added once
   // on map init always calls the current ones without re-binding.
   const stateRef = useRef({ adding, onPickLocation, onSelect, onSelectTrack, showPois })
@@ -208,6 +230,21 @@ export default function Map({
           'text-halo-width': 1.4,
         },
       })
+      // Accuracy circle for the user's position (empty until located).
+      map.addSource('user-accuracy', { type: 'geojson', data: EMPTY_FEATURE_COLLECTION })
+      map.addLayer({
+        id: 'user-accuracy-fill',
+        type: 'fill',
+        source: 'user-accuracy',
+        paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.12 },
+      })
+      map.addLayer({
+        id: 'user-accuracy-line',
+        type: 'line',
+        source: 'user-accuracy',
+        paint: { 'line-color': '#2563eb', 'line-width': 1.5, 'line-opacity': 0.5 },
+      })
+
       map.on('click', 'pois-circle', onPoiClick)
       map.on('mouseenter', 'pois-circle', () => {
         map.getCanvas().style.cursor = 'pointer'
@@ -252,6 +289,56 @@ export default function Map({
     if (map.getLayer('pois-label')) map.setLayoutProperty('pois-label', 'visibility', vis)
     if (showPois && map.isStyleLoaded()) loadPoisRef.current?.()
   }, [showPois])
+
+  // "MY LOCATION": one-shot GPS fix, pulsing dot + accuracy circle + fly-to.
+  function showMapMessage(title: string, body: string) {
+    const map = mapRef.current
+    if (!map) return
+    new maplibregl.Popup({ offset: 12, closeButton: false, maxWidth: '240px' })
+      .setLngLat(map.getCenter())
+      .setHTML(`<strong>${escapeHtml(title)}</strong><br/><span>${escapeHtml(body)}</span>`)
+      .addTo(map)
+  }
+
+  function locateMe() {
+    const map = mapRef.current
+    if (!map) return
+    if (!('geolocation' in navigator)) {
+      showMapMessage('Location unavailable', 'This browser does not support geolocation.')
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        setLocated(true)
+        const { longitude, latitude, accuracy } = pos.coords
+        const src = map.getSource('user-accuracy') as GeoJSONSource | undefined
+        src?.setData(accuracyCircle(longitude, latitude, Math.min(accuracy ?? 0, 500)))
+        if (!userMarkerRef.current) {
+          userMarkerRef.current = new Marker({
+            element: Object.assign(document.createElement('div'), { className: 'user-dot' }),
+          })
+            .setLngLat([longitude, latitude])
+            .addTo(map)
+        } else {
+          userMarkerRef.current.setLngLat([longitude, latitude])
+        }
+        map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 16), duration: 900 })
+      },
+      (err) => {
+        setLocating(false)
+        const msg =
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission was denied. Allow it in your browser settings and try again.'
+            : err.code === err.POSITION_UNAVAILABLE
+              ? 'Your position could not be determined right now.'
+              : 'Timed out waiting for a GPS fix. Try again.'
+        showMapMessage('Location unavailable', msg)
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    )
+  }
 
   // Venue markers: rebuilt on venues/selection change (dataset is small).
   useEffect(() => {
@@ -446,6 +533,15 @@ export default function Map({
         title="Shops & amenities from OpenStreetMap (loads from zoom 14)"
       >
         {showPois ? 'POIs: on' : 'POIs: off'}
+      </button>
+      <button
+        type="button"
+        className={`poi-toggle geo-toggle${located ? ' on' : ''}`}
+        onClick={locateMe}
+        disabled={locating}
+        title="Show your current position on the map"
+      >
+        {locating ? 'Locating…' : 'MY LOCATION'}
       </button>
     </>
   )

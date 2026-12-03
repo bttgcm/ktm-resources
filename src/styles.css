@@ -127,6 +127,53 @@ body,
   color: #4c1d95;
 }
 
+/* MY LOCATION button: stacked below the POI toggle */
+.geo-toggle {
+  top: 44px;
+}
+
+.geo-toggle.on {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1e3a8a;
+}
+
+.geo-toggle:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* Pulsing blue dot marking the user's GPS position */
+.user-dot {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.user-dot::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid rgba(37, 99, 235, 0.6);
+  animation: user-pulse 1.6s ease-out infinite;
+}
+
+@keyframes user-pulse {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
 /* ---------- Elevation window (inside the left panel) ---------- */
 .elev-head {
   display: flex;
