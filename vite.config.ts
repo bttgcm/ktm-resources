@@ -57,5 +57,12 @@ function tracksPlugin(): Plugin {
 }
 
 export default defineConfig({
+  // Relative base so the production build works when hosted in a subpath,
+  // e.g. https://<user>.github.io/ktm-resources/ on GitHub Pages.
+  base: './',
   plugins: [react(), tracksPlugin()],
+  server: {
+    port: 5000,
+    host: true,
+  },
 })

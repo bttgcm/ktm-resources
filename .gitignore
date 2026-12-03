@@ -9,6 +9,9 @@ dist/
 .env.local
 .env.*.local
 
+# private local notes
+private/
+
 # editor / OS
 .vscode/
 .idea/

@@ -18,13 +18,13 @@ export interface Track {
 
 /** Fetch the manifest and every GPX file it lists. */
 export async function loadTracks(): Promise<Track[]> {
-  const res = await fetch('/tracks/index.json')
+  const res = await fetch(`${import.meta.env.BASE_URL}tracks/index.json`)
   if (!res.ok) return []
   const { tracks } = (await res.json()) as { tracks: string[] }
   const parsed = await Promise.all(
     (tracks ?? []).map(async (file) => {
       try {
-        const r = await fetch(`/tracks/${encodeURIComponent(file)}`)
+        const r = await fetch(`${import.meta.env.BASE_URL}tracks/${encodeURIComponent(file)}`)
         if (!r.ok) return null
         return parseGpx(await r.text(), file)
       } catch {

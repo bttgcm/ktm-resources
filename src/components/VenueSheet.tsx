@@ -172,7 +172,7 @@ export default function VenueSheet({
                   </span>
                   <a
                     className="track-dl"
-                    href={`/tracks/${encodeURIComponent(t.file)}`}
+                    href={`${import.meta.env.BASE_URL}tracks/${encodeURIComponent(t.file)}`}
                     download={t.file}
                     onClick={(e) => e.stopPropagation()}
                     title={`Download ${t.file}`}
