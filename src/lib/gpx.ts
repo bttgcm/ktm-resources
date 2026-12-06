@@ -3,7 +3,7 @@
 // /tracks/<file>.gpx with an auto-generated /tracks/index.json manifest.
 
 export interface Track {
-  /** Track name, from the GPX metadata (falls back to the file name). */
+  /** Track name: the file name without the .gpx extension. */
   name: string
   /** File name inside the tracks folder, e.g. '27_Nov_2026,_08_41_30.gpx'. */
   file: string
@@ -54,10 +54,9 @@ function parseGpx(xml: string, file: string): Track {
     }
   }
 
-  // Prefer the <trk><name>, fall back to <metadata><name>, then the file name.
-  const trkName = doc.querySelector('trk > name')?.textContent?.trim()
-  const metaName = doc.querySelector('metadata > name')?.textContent?.trim()
-  const name = trkName || metaName || file.replace(/\.gpx$/i, '')
+  // Track name is always the file name (without .gpx), so the list matches
+  // what's in the tracks/ folder regardless of GPX metadata.
+  const name = file.replace(/\.gpx$/i, '')
 
   return { name, file, coordinates, elevations, distanceKm: pathLengthKm(coordinates) }
 }
