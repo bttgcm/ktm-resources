@@ -1,0 +1,70 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" xmlns:geotracker="http://ilyabogdanovich.com/gpx/extensions/geotracker" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd" version="1.1" creator="Recorded in Geo Tracker for Android from Ilya Bogdanovich">
+  <metadata>
+    <name>4 Dec 2026, 11:13:01</name>
+    <author>
+      <name>Recorded in Geo Tracker for Android from Ilya Bogdanovich</name>
+      <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    </author>
+    <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    <time>2026-12-04T05:28:01Z</time>
+  </metadata>
+  <wpt lat="27.72954333" lon="85.253635">
+    <ele>1562.8</ele>
+    <time>2026-12-04T06:19:03Z</time>
+    <name>4 Dec 2026, 12:04:03</name>
+    <desc>Speed: 0.99 km/h
+Elevation: 1563 m
+Time from start: 00:50:56
+Distance from start: 417 m
+Accuracy: 5 m</desc>
+    <extensions>
+      <geotracker:meta visited="1" />
+    </extensions>
+  </wpt>
+  <trk>
+    <name>4 Dec 2026, 11:13:01</name>
+    <src>Recorded in Geo Tracker for Android from Ilya Bogdanovich</src>
+    <link href="https://play.google.com/store/apps/details?id=com.ilyabogdanovich.geotracker" />
+    <extensions>
+      <geotracker:meta>
+        <geotracker:length>416.6</geotracker:length>
+        <geotracker:duration>3448743</geotracker:duration>
+        <geotracker:creationtime>2026-12-04T05:28:01Z</geotracker:creationtime>
+        <geotracker:activity>0</geotracker:activity>
+      </geotracker:meta>
+    </extensions>
+    <trkseg>
+      <trkpt lat="27.70194833" lon="85.299405">
+        <ele>1248.3</ele>
+        <time>2026-12-04T05:28:07Z</time>
+        <extensions>
+          <geotracker:meta c="3.69" s="0.45" a="4" va="28.2" sa="1.1" ca="79.6" tz="20700" src="1" su="7" sv="30" mock="0" />
+        </extensions>
+      </trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="27.73231333" lon="85.25616">
+        <ele>1445.7</ele>
+        <time>2026-12-04T06:06:13Z</time>
+        <extensions>
+          <geotracker:meta c="1.07" s="0.3" a="3.4" va="26.3" sa="1.1" ca="138.8" tz="20700" src="1" su="11" sv="32" mock="0" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="27.73237167" lon="85.25624833">
+        <ele>1474.2</ele>
+        <time>2026-12-04T06:06:17Z</time>
+        <extensions>
+          <geotracker:meta c="1.07" s="0.07" a="3" va="28.6" sa="0.7" ca="179.9" tz="20700" src="1" su="14" sv="32" mock="0" />
+        </extensions>
+      </trkpt>
+      <trkpt lat="27.72954333" lon="85.253635">
+        <ele>1562.8</ele>
+        <time>2026-12-04T06:19:03Z</time>
+        <extensions>
+          <geotracker:meta c="4.81" s="0.28" a="4.7" va="33.9" sa="1.8" ca="179.9" tz="20700" src="1" su="15" sv="23" mock="0" />
+        </extensions>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
