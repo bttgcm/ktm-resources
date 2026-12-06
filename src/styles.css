@@ -565,13 +565,16 @@ select {
 
 /* ---------- Phone screens (<900px) ---------- */
 @media (max-width: 899px) {
-  /* Keep the title clear of the notch/status bar in standalone (PWA) mode. */
+  /* Keep the title clear of the notch/status bar in standalone (PWA) mode,
+     without adding a blank band: the header's top padding is only the
+     OS-reserved safe area plus a little breathing room. */
   .topbar {
-    padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
+    padding: calc(env(safe-area-inset-top) + 0.3rem) 1rem 0.55rem;
   }
 
   .topbar h1 {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
+    font-weight: 700;
   }
 
   /* Map controls: full-width category select, taller tap targets. */
